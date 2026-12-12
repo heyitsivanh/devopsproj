@@ -1,8 +1,8 @@
 pipeline {
-  agent { label 'ubuntuvm' }
+  agent { label 'linux-agent-01' }
   parameters {
     string(name: 'VM_HOST', defaultValue: '192.168.1.34', description: 'VM IP or DNS')
-    string(name: 'VM_USER', defaultValue: 'jenkins', description: 'VM SSH user')
+    string(name: 'VM_USER', defaultValue: 'jenkinsvm', description: 'VM SSH user')
   }
   stages {
     stage('Checkout') { steps { checkout scm } }
