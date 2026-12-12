@@ -1,7 +1,7 @@
 pipeline {
   agent { label 'ubuntuvm' }
   parameters {
-    string(name: 'VM_HOST', defaultValue: '192.168.56.101', description: 'VM IP or DNS')
+    string(name: 'VM_HOST', defaultValue: '192.168.1.34', description: 'VM IP or DNS')
     string(name: 'VM_USER', defaultValue: 'jenkins', description: 'VM SSH user')
   }
   stages {
