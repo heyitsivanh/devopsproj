@@ -1,5 +1,5 @@
 pipeline {
-  agent { label 'jenkinsvm' }
+  agent { label 'linux-agent-01' }
   parameters {
     string(name: 'VM_HOST', defaultValue: '192.168.1.34', description: 'VM IP or DNS')
     string(name: 'VM_USER', defaultValue: 'jenkinsvm', description: 'VM SSH user')
