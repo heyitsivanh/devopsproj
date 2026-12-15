@@ -1,5 +1,5 @@
 pipeline {
-  agent any
+  agent { label 'linux'}
   options { timestamps(); disableConcurrentBuilds() }
   parameters {
     string(name: 'VM_HOST', defaultValue: '192.168.1.34', description: 'Linux VM IP reachable from Jenkins')
