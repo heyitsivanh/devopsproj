@@ -1,21 +1,56 @@
 pipeline {
-  agent { label 'linux-agent-01' }
+  agent any
+  options { timestamps(); disableConcurrentBuilds() }
   parameters {
-    string(name: 'VM_HOST', defaultValue: '192.168.1.34', description: 'VM IP or DNS')
-    string(name: 'VM_USER', defaultValue: 'jenkinsvm', description: 'VM SSH user')
+    string(name: 'VM_HOST', defaultValue: '192.168.56.101', description: 'Linux VM IP reachable from Jenkins')
+    string(name: 'VM_USER', defaultValue: 'deploy', description: 'Linux SSH account')
+  }
+  environment {
+    SSH_CREDENTIALS_ID = 'linux-vm-ssh'
+    REMOTE_SCRIPT = '/opt/maintenance/system_maintenance.sh'
   }
   stages {
-    stage('Checkout') { steps { checkout scm } }
-    stage('Deploy and execute') {
+    stage('Validate script') {
       steps {
-        sshagent(credentials: ['linux-agent-ssh']) {
-          sh '''
-            set -eu
-            scp -o StrictHostKeyChecking=yes scripts/system_maintenance.sh "${VM_USER}@${VM_HOST}:/tmp/system_maintenance.sh"
-            ssh -o StrictHostKeyChecking=yes "${VM_USER}@${VM_HOST}" 'chmod +x /tmp/system_maintenance.sh && sudo -n /tmp/system_maintenance.sh && sudo -n tail -n 20 /var/log/system_maintenance.log'
-          '''
+        sh 'bash -n system_maintenance.sh'
+      }
+    }
+    stage('Deploy to Linux VM') {
+      steps {
+        sshagent(credentials: [env.SSH_CREDENTIALS_ID]) {
+          sh '''#!/bin/bash
+set -euo pipefail
+SSH_OPTS="-o BatchMode=yes -o StrictHostKeyChecking=yes"
+ssh $SSH_OPTS "${VM_USER}@${VM_HOST}" 'sudo -n install -d -m 755 /opt/maintenance'
+scp $SSH_OPTS system_maintenance.sh "${VM_USER}@${VM_HOST}:/tmp/system_maintenance.sh"
+ssh $SSH_OPTS "${VM_USER}@${VM_HOST}" 'sudo -n install -o root -g root -m 755 /tmp/system_maintenance.sh /opt/maintenance/system_maintenance.sh && rm /tmp/system_maintenance.sh'
+'''
         }
       }
     }
+    stage('Run maintenance') {
+      steps {
+        sshagent(credentials: [env.SSH_CREDENTIALS_ID]) {
+          sh '''#!/bin/bash
+set -euo pipefail
+ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "${VM_USER}@${VM_HOST}" "sudo -n ${REMOTE_SCRIPT}"
+'''
+        }
+      }
+    }
+    stage('Verify') {
+      steps {
+        sshagent(credentials: [env.SSH_CREDENTIALS_ID]) {
+          sh '''#!/bin/bash
+set -euo pipefail
+ssh -o BatchMode=yes -o StrictHostKeyChecking=yes "${VM_USER}@${VM_HOST}" 'sudo -n systemctl is-enabled nginx && sudo -n systemctl is-active nginx && sudo -n tail -n 1 /var/log/system_maintenance.log | grep -F "End of Run"'
+'''
+        }
+      }
+    }
+  }
+  post {
+    success { echo 'Maintenance deployed, executed, and verified successfully.' }
+    failure { echo 'Pipeline failed. Review the Jenkins console and VM maintenance log.' }
   }
 }
