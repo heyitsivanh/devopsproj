@@ -12,7 +12,7 @@ pipeline {
   stages {
     stage('Validate script') {
       steps {
-        sh 'bash -n system_maintenance.sh'
+        ssh 'bash -n system_maintenance.sh'
       }
     }
     stage('Deploy to Linux VM') {
