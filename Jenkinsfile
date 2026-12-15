@@ -6,7 +6,7 @@ pipeline {
     string(name: 'VM_USER', defaultValue: 'jenkinsvm', description: 'Linux SSH account')
   }
   environment {
-    SSH_CREDENTIALS_ID = 'linux-vm-ssh'
+    SSH_CREDENTIALS_ID = 'linux-agent-ssh'
     REMOTE_SCRIPT = '/opt/maintenance/system_maintenance.sh'
   }
   stages {
